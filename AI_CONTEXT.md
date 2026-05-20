@@ -1,0 +1,124 @@
+# Tiptop AI Context & Architecture Documentation
+
+This document serves as the central reference for the architectural design, codebase systems, assets, and project workflows of **Tiptop**—a minimal 2D arcade-style mobile game built with the Unity Engine and C#.
+
+---
+
+## 1. Game Overview
+
+**Tiptop** is a fast-paced, arcade-style 2D mobile game targeting Android and iOS. 
+* **Core Loop:** The player controls a circular floating character. By tapping the screen (or clicking the mouse on PC), the player applies an upward force to keep the character hovering and avoiding obstacles.
+* **Obstacles:** Rectangular blocks spawned at varying heights from both the top and bottom of the screen.
+* **Goal:** Keep hovering and avoid colliding with obstacles for as long as possible. The score increases by 1 point per second.
+* **Aesthetics:** Minimalist flat shapes with dynamically shifting color themes that change periodically during gameplay or upon game over.
+
+---
+
+## 2. Gameplay Flow & Scene Architecture
+
+The game consists of three scenes loaded sequentially based on their build index:
+
+```mermaid
+graph TD
+    A["1. First.unity (Index 0) <br/>Splash / Ad Loader"] -->|Wait 5s / Ad ready| B["2. MainMenu.unity (Index 1) <br/>Main Menu / High Score"]
+    B -->|Click Play Button| C["3. Play.unity (Index 2) <br/>Active Gameplay"]
+    C -->|Trigger Collision| D["Game Over Popup"]
+    D -->|Click Restart| C
+    D -->|Click Menu| B
+```
+
+### Scene Descriptions
+
+1. **`First.unity` (Build Index 0):**
+   * Acts as the game entry point.
+   * Displays the game logo and initializes the advertising platform (Tapsell SDK).
+   * Once ads are initialized or a maximum delay of 5 seconds has elapsed, it loads `MainMenu`.
+2. **`MainMenu.unity` (Build Index 1):**
+   * Displays the title logo, the current **Best Score**, a **Play** button, a sound toggle button, and a **Quit** button.
+   * Has a simple quit confirmation overlay.
+3. **`Play.unity` (Build Index 2):**
+   * The core gameplay arena containing the player, obstacle generator, score tracking UI, pause overlay, and game over overlay.
+
+---
+
+## 3. Important Scripts & Responsibilities
+
+The codebase is organized in C# scripts under `Assets/Scripts`. Below is an overview of each script, its path, and its responsibilities.
+
+| Script Name | Path | Primary Responsibilities | Architectural Notes |
+| :--- | :--- | :--- | :--- |
+| **`FirstController.cs`** | `Assets/Scripts/SceneControllers/FirstController.cs` | Controls the Splash/Loading scene and handles the initial delay before transitioning to the `MainMenu` scene. | Monitors `TapsellStandardBanner.IsRequesting` or transitions after `MaxDelay`. |
+| **`MainMenuController.cs`** | `Assets/Scripts/SceneControllers/MainMenuController.cs` | Manages the main menu UI interactions, shows the high score, and transitions to the game scene. | Loads Scene Index 2 (`Play`) and toggles the quit overlay. |
+| **`MainController.cs`** | `Assets/Scripts/SceneControllers/MainController.cs` | Configures fundamental Unity application parameters like target frame rate and sleep timeouts. | Holds static constant PlayerPrefs keys. |
+| **`GameController.cs`** | `Assets/Scripts/SceneControllers/GameController.cs` | Controls active gameplay state: score accumulation, game over conditions, game pausing, and UI toggling. | **Bug Alert**: Uses `CancelInvoke("AddScore")` but the method is named `addScore` (case mismatch). |
+| **`PlayerController.cs`** | `Assets/Scripts/PlayerController.cs` | Handles player inputs, applies upward force to the player's `Rigidbody2D`, and detects collisions with obstacles. | Triggers game over via tag check `"Obstacle"`. |
+| **`ObstacleGenerator.cs`** | `Assets/Scripts/ObstacleGenerator.cs` | Implements an object pool for spawning rectangular obstacles at random intervals and positions. | Uses two independent coroutines (`topRandGen`, `bottomRandGen`) for parallel spawning. |
+| **`Mover.cs`** | `Assets/Scripts/Mover.cs` | Performs simple horizontal translation of obstacles from right to left. | Translates obstacles based on global static `Speed` variable. |
+| **`Boundary.cs`** | `Assets/Scripts/Boundary.cs` | Acts as an out-of-bounds detector to recycle active obstacles back into the object pool. | Deactivates obstacles on exit and enqueues them. |
+| **`ColorEffect.cs`** | `Assets/Scripts/ColorEffect.cs` | Periodically shifts the game's color scheme from an array of pre-configured dual-tone palettes. | Smoothly lerps background camera color and obstacle base colors. |
+| **`ObstacleColor.cs`** | `Assets/Scripts/ObstacleColor.cs` | Simple helper that updates individual obstacle sprite renderer colors to match the dynamic active theme. | Synchronizes obstacle sprite renderer color in `Update`. |
+| **`SoundButton.cs`** | `Assets/Scripts/SoundButton.cs` | Handles toggling the audio mute settings on/off and syncing visual button sprites. | Toggles `AudioSource` items and persists using PlayerPrefs. |
+| **`TapsellStandardBanner.cs`** | `Assets/Scripts/Ad/TapsellStandardBanner.cs` | Manages mobile banner ad requests, presentation, and callback state from the Tapsell SDK. | Compiles conditionally (`#if UNITY_ANDROID`) and fails gracefully on other platforms. |
+
+---
+
+## 4. Key Scenes, Prefabs & Asset Folders
+
+* **Scenes (`Assets/Scenes/`):**
+  * `First.unity` (splash setup)
+  * `MainMenu.unity` (menu UI & options)
+  * `Play.unity` (gameplay loop, camera effects, generators, players)
+* **Prefabs (`Assets/Prefabs/`):**
+  * `Obstacle.prefab`: Composed of a box trigger, containing a visual child rectangle with the sprite renderer. Used in the generator pool.
+  * `Sound Button.prefab`: Pre-packaged UI button featuring on/off states and audio click listeners.
+* **Audio Assets (`Assets/Audio/`):**
+  * `Nemikhastam-Ringtone.wav`: Game music theme / sound.
+  * `UnaMattina-Ringtone.mp3`: Alternative/Menu audio assets.
+* **Textures (`Assets/Textures/`):**
+  * Core sprites (`Circle.png`, `Square.png`, `TipTop-Logo.png`) and vector-style flat icons for home, restart, speaker/mute, and play buttons.
+
+---
+
+## 5. Architectural Assumptions & Code Observations
+
+During analysis of the source code, several minor bugs and architectural anomalies were identified:
+
+> [!WARNING]
+> **1. GameController.cs - Case Mismatch in CancelInvoke:**
+> On line 75, the score incrementing method is started with:
+> `InvokeRepeating("addScore", 1f, 1f);` (lowercase `a`).
+> However, on line 96 inside `GameOver()`, it attempts to stop it using:
+> `CancelInvoke("AddScore");` (capital `A`).
+> Unity's `CancelInvoke` string argument is case-sensitive, meaning the score repetition will **not** be stopped upon Game Over, though it will practically halt because `Time.timeScale` is set to `0`. However, this can cause unintended script state progression in subsequent edits.
+
+> [!NOTE]
+> **2. ColorEffect.cs - Method Naming Typo:**
+> On line 65, the dynamic color shift is started using:
+> `InvokeRepeating("cahngeColorIndex", ChangeDelay, ChangeDelay);`
+> It successfully targets the private method `cahngeColorIndex` on line 85 (both have the same spelling typo). While functional, it is worth noting to avoid confusion during refactoring.
+
+> [!IMPORTANT]
+> **3. ObstacleGenerator.cs - commented out code:**
+> The `generator()`, `gen1()`, and `gen2()` methods are completely unused since the main `Start()` method only launches `topRandGen()` and `bottomRandGen()` which randomly position top and bottom obstacles independently.
+
+---
+
+## 6. Development Rules & Fallback Policy
+
+### Automated vs. Manual Execution Fallback Rule
+
+> [!IMPORTANT]
+> **If a requested task is partially or fully impossible because of missing tools, engine limitations, unavailable editor access, or restricted automation capabilities, perform every part that is possible automatically. Then clearly explain what remains and provide step-by-step instructions for the user to complete the remaining work manually inside Unity or the editor.**
+
+### Guidelines for Changes
+1. **Explain the Plan first:** Briefly explain your approach, the files impacted, and the rationale before applying edits.
+2. **Preserve Integrity:** Maintain existing namespaces, comments, and structure unless refactoring is explicitly asked.
+3. **Compatibility:** Keep changes lightweight and compatible with Unity's component-oriented workflow.
+
+---
+
+## 7. Running Log of Modifications
+
+* **2026-05-20**: Completed initial codebase and assets structural analysis. Created `AI_CONTEXT.md` to document the game's architecture, flow, systems, and guidelines.
+
+---
