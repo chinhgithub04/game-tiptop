@@ -120,5 +120,11 @@ During analysis of the source code, several minor bugs and architectural anomali
 ## 7. Running Log of Modifications
 
 * **2026-05-20**: Completed initial codebase and assets structural analysis. Created `AI_CONTEXT.md` to document the game's architecture, flow, systems, and guidelines.
+* **2026-05-20**: Upgraded player character visual representation. Generated custom round 2D robot sprite (`player_sprite.png` and `player_sprite.png.meta`) inside `src/Assets/Textures` and updated the player's Visual SpriteRenderer in `Play.unity` to render the sprite in its full color.
+* **2026-05-20**: Swapped player character to an animated bat using `Bat_Fly.png` sprites copied to the main project texture folder, created a custom looping `Bat_Player_Fly.anim` clip, wrote a dedicated `Player_Bat_Controller.controller` animator controller, and updated the player's scene object to dynamically play the flying animation.
+* **2026-05-20**: Resolved the issue where obstacles did not appear on screen. Identified that the obstacle sprite (`Square.png` and its `.meta` file) had been deleted during the previous session's placeholder cleanup. Restored `Square.png` and `Square.png.meta` via git, restoring the obstacle visual sprite perfectly.
 
 ---
+
+
+
