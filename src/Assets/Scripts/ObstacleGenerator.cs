@@ -15,6 +15,9 @@ public class ObstacleGenerator : MonoBehaviour
     public int D;
     public Transform ObstaclesContainer;
     public GameObject Obstacle;
+    public GameObject FireflyPrefab;
+
+    public static Queue<GameObject> Fireflies;
 
     private float time;
     private Vector3 startPos;
@@ -67,6 +70,29 @@ public class ObstacleGenerator : MonoBehaviour
             clone.SetActive(false);
             Obstacles.Enqueue(clone);
         }
+
+        Fireflies = new Queue<GameObject>();
+        
+        if (FireflyPrefab == null)
+        {
+            FireflyPrefab = Resources.Load<GameObject>("Firefly");
+            Debug.Log("[TIPTOP DEBUG] FireflyPrefab was null, loaded from Resources: " + (FireflyPrefab != null ? "SUCCESS" : "FAILED"));
+        }
+        else
+        {
+            Debug.Log("[TIPTOP DEBUG] FireflyPrefab resolved from Inspector reference.");
+        }
+
+        if (FireflyPrefab != null)
+        {
+            for (int i = 0; i < 20; i++)
+            {
+                GameObject clone = Instantiate(FireflyPrefab, startPos, Quaternion.identity, ObstaclesContainer);
+                clone.SetActive(false);
+                Fireflies.Enqueue(clone);
+            }
+            Debug.Log("[TIPTOP DEBUG] FillPool: Instantiated " + Fireflies.Count + " fireflies.");
+        }
     }
 
     private GameObject GetObstacle()
@@ -75,6 +101,34 @@ public class ObstacleGenerator : MonoBehaviour
         clone.transform.position = startPos;
         updateSpeed();
         return clone;
+    }
+
+    private void SpawnFirefly(float xPos)
+    {
+        Debug.Log("[TIPTOP DEBUG] SpawnFirefly called. Fireflies Queue null? " + (Fireflies == null) + " Count: " + (Fireflies != null ? Fireflies.Count.ToString() : "0"));
+        if (Fireflies != null && Fireflies.Count > 0)
+        {
+            GameObject firefly = Fireflies.Dequeue();
+            
+            // Calculate safe Y boundaries between the top and bottom obstacles
+            float margin = 0.5f;
+            float yMin = -5f + bottomHeight + margin;
+            float yMax = 5f - topHeight - margin;
+            
+            float yPos;
+            if (yMin < yMax)
+            {
+                yPos = Random.Range(yMin, yMax);
+            }
+            else
+            {
+                yPos = (yMin + yMax) / 2f; // Fallback to center of the gap if range is inverted
+            }
+            
+            firefly.transform.position = new Vector3(xPos, yPos, 0f);
+            firefly.SetActive(true);
+            Debug.Log("[TIPTOP DEBUG] Spawned firefly at safe position: " + firefly.transform.position + " (Safe Range: " + yMin + " to " + yMax + ")");
+        }
     }
 
     private void updateSpeed()
@@ -105,6 +159,11 @@ public class ObstacleGenerator : MonoBehaviour
             updateTopTransform();
             yield return YieldCache.WaitForSeconds(topInterval);
             top.SetActive(true);
+
+            if (Random.value < 0.4f)
+            {
+                SpawnFirefly(top.transform.position.x);
+            }
         }
     }
 

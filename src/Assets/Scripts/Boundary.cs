@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -10,6 +10,11 @@ public class Boundary : MonoBehaviour
         {
             other.gameObject.SetActive(false);
             ObstacleGenerator.Obstacles.Enqueue(other.gameObject);
+        }
+        else if (other.CompareTag("Collectible"))
+        {
+            other.gameObject.SetActive(false);
+            ObstacleGenerator.Fireflies.Enqueue(other.gameObject);
         }
         else
         {

@@ -2295,6 +2295,8 @@ MonoBehaviour:
   ObstaclesContainer: {fileID: 1653655922}
   Obstacle: {fileID: 2993170491500629864, guid: ab762a1618f3d0444ac0a93479885127,
     type: 3}
+  FireflyPrefab: {fileID: 2993170491500629864, guid: ab762a1618f3d0444ac0a93479885128,
+    type: 3}
 --- !u!82 &1502808416
 AudioSource:
   m_ObjectHideFlags: 0

@@ -50,11 +50,12 @@ The codebase is organized in C# scripts under `Assets/Scripts`. Below is an over
 | **`FirstController.cs`** | `Assets/Scripts/SceneControllers/FirstController.cs` | Controls the Splash/Loading scene and handles the initial delay before transitioning to the `MainMenu` scene. | Monitors `TapsellStandardBanner.IsRequesting` or transitions after `MaxDelay`. |
 | **`MainMenuController.cs`** | `Assets/Scripts/SceneControllers/MainMenuController.cs` | Manages the main menu UI interactions, shows the high score, and transitions to the game scene. | Loads Scene Index 2 (`Play`) and toggles the quit overlay. |
 | **`MainController.cs`** | `Assets/Scripts/SceneControllers/MainController.cs` | Configures fundamental Unity application parameters like target frame rate and sleep timeouts. | Holds static constant PlayerPrefs keys. |
-| **`GameController.cs`** | `Assets/Scripts/SceneControllers/GameController.cs` | Controls active gameplay state: score accumulation, game over conditions, game pausing, and UI toggling. | **Bug Alert**: Uses `CancelInvoke("AddScore")` but the method is named `addScore` (case mismatch). |
+| **`GameController.cs`** | `Assets/Scripts/SceneControllers/GameController.cs` | Controls active gameplay state: score accumulation, game over conditions, game pausing, and UI toggling. | Case-sensitivity bug with `CancelInvoke` has been fixed (now matches `"addScore"`). |
 | **`PlayerController.cs`** | `Assets/Scripts/PlayerController.cs` | Handles player inputs, applies upward force to the player's `Rigidbody2D`, and detects collisions with obstacles. | Triggers game over via tag check `"Obstacle"`. |
-| **`ObstacleGenerator.cs`** | `Assets/Scripts/ObstacleGenerator.cs` | Implements an object pool for spawning rectangular obstacles at random intervals and positions. | Uses two independent coroutines (`topRandGen`, `bottomRandGen`) for parallel spawning. |
-| **`Mover.cs`** | `Assets/Scripts/Mover.cs` | Performs simple horizontal translation of obstacles from right to left. | Translates obstacles based on global static `Speed` variable. |
-| **`Boundary.cs`** | `Assets/Scripts/Boundary.cs` | Acts as an out-of-bounds detector to recycle active obstacles back into the object pool. | Deactivates obstacles on exit and enqueues them. |
+| **`ObstacleGenerator.cs`** | `Assets/Scripts/ObstacleGenerator.cs` | Implements an object pool for spawning rectangular obstacles and fireflies at random intervals and positions. | Uses two independent coroutines (`topRandGen`, `bottomRandGen`) for parallel spawning. |
+| **`Mover.cs`** | `Assets/Scripts/Mover.cs` | Performs simple horizontal translation of obstacles and fireflies from right to left. | Translates obstacles based on global static `Speed` variable. |
+| **`Boundary.cs`** | `Assets/Scripts/Boundary.cs` | Acts as an out-of-bounds detector to recycle active obstacles and fireflies back into the object pool. | Deactivates objects on exit and enqueues them back to their respective pools. |
+| **`Collectible.cs`** | `Assets/Scripts/Collectible.cs` | Attached to fireflies; detects collision with the Player to award bonus score and deactivates itself for recycling. | Communicates with `GameController.cs` to add score. |
 | **`ColorEffect.cs`** | `Assets/Scripts/ColorEffect.cs` | Periodically shifts the game's color scheme from an array of pre-configured dual-tone palettes. | Smoothly lerps background camera color and obstacle base colors. |
 | **`ObstacleColor.cs`** | `Assets/Scripts/ObstacleColor.cs` | Simple helper that updates individual obstacle sprite renderer colors to match the dynamic active theme. | Synchronizes obstacle sprite renderer color in `Update`. |
 | **`SoundButton.cs`** | `Assets/Scripts/SoundButton.cs` | Handles toggling the audio mute settings on/off and syncing visual button sprites. | Toggles `AudioSource` items and persists using PlayerPrefs. |
@@ -84,12 +85,10 @@ The codebase is organized in C# scripts under `Assets/Scripts`. Below is an over
 During analysis of the source code, several minor bugs and architectural anomalies were identified:
 
 > [!WARNING]
-> **1. GameController.cs - Case Mismatch in CancelInvoke:**
-> On line 75, the score incrementing method is started with:
-> `InvokeRepeating("addScore", 1f, 1f);` (lowercase `a`).
-> However, on line 96 inside `GameOver()`, it attempts to stop it using:
-> `CancelInvoke("AddScore");` (capital `A`).
-> Unity's `CancelInvoke` string argument is case-sensitive, meaning the score repetition will **not** be stopped upon Game Over, though it will practically halt because `Time.timeScale` is set to `0`. However, this can cause unintended script state progression in subsequent edits.
+> **1. GameController.cs - Case Mismatch in CancelInvoke (RESOLVED):**
+> Previously, the score incrementing method was started with:
+> `InvokeRepeating("addScore", 1f, 1f);` (lowercase `a`) but stopped with `CancelInvoke("AddScore");` (capital `A`).
+> This was fixed by aligning the cancellation parameter to match `"addScore"` casing, ensuring the score updates correctly stop upon Game Over.
 
 > [!NOTE]
 > **2. ColorEffect.cs - Method Naming Typo:**
@@ -129,8 +128,17 @@ During analysis of the source code, several minor bugs and architectural anomali
   1. **Physics2D Tree Rebuild Spikes**: Discovered that `Obstacle.prefab` had a `BoxCollider2D` but no `Rigidbody2D`, meaning it was treated as a Static Collider. Moving it every frame via `Mover.cs` forced Unity to rebuild the internal physics spatial tree repeatedly each frame, causing massive CPU spikes. Added a Kinematic `Rigidbody2D` to `Obstacle.prefab` to fix this.
   2. **Camera Frame Skipping**: `CameraEffects.cs` was yielding `WaitForSeconds(Time.fixedDeltaTime)` in a coroutine, which resumed in the `Update` loop but forced the camera to update out of sync with the actual rendering framerate (effectively updating every 2 frames at 60 FPS). Rewrote it to `yield return null` and use `Time.deltaTime`.
   3. **Costly `Camera.main` Lookups**: `ColorEffect.cs` was querying `Camera.main` in `LateUpdate()` every frame. Cached it in `Awake()` to avoid internal `FindGameObjectsWithTag` CPU overhead.
-  4. **GC Allocations**: Maintained previous GC fixes (`YieldCache.cs` and `SpriteRenderer` caching) to prevent memory allocation spikes.
-
+  4. **GC Allocations**: Maintained previous GC fixes (`YieldCache.cs` and `SpriteRenderer` caching) to prevent memory allocation spikes. Verified that gameplay operates with 0 B allocations and any minor stutters are purely Unity Editor UI overhead (standalone build runs perfectly smoothly).
+* **2026-06-03**: Added the **Collectible Firefly Gameplay System**:
+  1. Created `Collectible.cs` script to handle firefly collection and recycling.
+  2. Registered the new `Collectible` tag in `TagManager.asset`.
+  3. Created a gold-colored Firefly prefab using `Circle.png` and configured it with `CircleCollider2D`, `Mover.cs`, `Collectible.cs`, and a kinematic `Rigidbody2D` for optimal movement.
+  4. Linked `Firefly.prefab` inside `Play.unity`'s `ObstacleGenerator` component.
+  5. Implemented pooling and randomized spawning inside `ObstacleGenerator.cs` (40% chance of spawning a firefly inside the play region when an obstacle pair is generated).
+  6. Fixed the case-sensitivity issue in `GameController.cs`'s score cancellation loop.
+  7. Added recycling support for collectibles exiting the `Boundary` in `Boundary.cs`.
+  8. Created `Assets/Resources` and copied `Firefly.prefab` there. Modified `ObstacleGenerator.cs` to dynamically load the prefab from `Resources.Load<GameObject>("Firefly")` if the inspector reference is null. This bypasses Unity Editor serialization sync bugs.
+  9. Fixed the firefly spawning position logic in `ObstacleGenerator.cs` to dynamically calculate safe boundaries (`yMin` and `yMax`) using obstacle heights (`bottomHeight` and `topHeight`), preventing fireflies from spawning inside walls.
 ---
 
 

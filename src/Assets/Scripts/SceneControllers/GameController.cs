@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -88,12 +88,20 @@ public class GameController : MonoBehaviour
         Score++;
     }
 
+    public void AddBonusScore(int amount)
+    {
+        if (!IsGameOver && !IsGamePaused)
+        {
+            Score += amount;
+        }
+    }
+
     public void GameOver()
     {
         IsGameOver = true;
         Time.timeScale = 0;
         TapsellStandardBanner.Show();
-        CancelInvoke("AddScore");
+        CancelInvoke("addScore");
         if (Score > BestScore)
         {
             BestScore = Score;
