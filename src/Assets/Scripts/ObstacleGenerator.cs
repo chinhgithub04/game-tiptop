@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -103,7 +103,7 @@ public class ObstacleGenerator : MonoBehaviour
             top = GetObstacle();
             topHeight = Random.Range(HeightRange.x, HeightRange.y);
             updateTopTransform();
-            yield return new WaitForSeconds(topInterval);
+            yield return YieldCache.WaitForSeconds(topInterval);
             top.SetActive(true);
         }
     }
@@ -117,7 +117,7 @@ public class ObstacleGenerator : MonoBehaviour
             bottom = GetObstacle();
             bottomHeight = Random.Range(HeightRange.x, HeightRange.y);
             updateBottomTransform();
-            yield return new WaitForSeconds(bottomInterval);
+            yield return YieldCache.WaitForSeconds(bottomInterval);
             bottom.SetActive(true);
         }
     }
@@ -188,7 +188,7 @@ public class ObstacleGenerator : MonoBehaviour
             updateTopTransform();
             updateBottomTransform();
 
-            yield return new WaitForSeconds(topInterval);
+            yield return YieldCache.WaitForSeconds(topInterval);
             t++;
 
             top.SetActive(true);
@@ -237,7 +237,7 @@ public class ObstacleGenerator : MonoBehaviour
             updateTopTransform();
             updateBottomTransform();
 
-            yield return new WaitForSeconds(topInterval);
+            yield return YieldCache.WaitForSeconds(topInterval);
             t++;
 
             top.SetActive(true);

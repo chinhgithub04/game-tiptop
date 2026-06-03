@@ -125,7 +125,14 @@ During analysis of the source code, several minor bugs and architectural anomali
 * **2026-05-20**: Resolved the issue where obstacles did not appear on screen. Identified that the obstacle sprite (`Square.png` and its `.meta` file) had been deleted during the previous session's placeholder cleanup. Restored `Square.png` and `Square.png.meta` via git, restoring the obstacle visual sprite perfectly.
 * **2026-05-20**: Adjusted the player visual child's (`Circle`) scale in `Play.unity` from `{x: 1, y: 1, z: 1}` to `{x: 2, y: 2, z: 1}` to compensate for transparent margins in the pixel art, aligning the bat's physical representation perfectly with the invisible 0.5-unit circular hitbox.
 
+* **2026-06-03**: Investigated and fixed the true root causes of the persistent gameplay stutters:
+  1. **Physics2D Tree Rebuild Spikes**: Discovered that `Obstacle.prefab` had a `BoxCollider2D` but no `Rigidbody2D`, meaning it was treated as a Static Collider. Moving it every frame via `Mover.cs` forced Unity to rebuild the internal physics spatial tree repeatedly each frame, causing massive CPU spikes. Added a Kinematic `Rigidbody2D` to `Obstacle.prefab` to fix this.
+  2. **Camera Frame Skipping**: `CameraEffects.cs` was yielding `WaitForSeconds(Time.fixedDeltaTime)` in a coroutine, which resumed in the `Update` loop but forced the camera to update out of sync with the actual rendering framerate (effectively updating every 2 frames at 60 FPS). Rewrote it to `yield return null` and use `Time.deltaTime`.
+  3. **Costly `Camera.main` Lookups**: `ColorEffect.cs` was querying `Camera.main` in `LateUpdate()` every frame. Cached it in `Awake()` to avoid internal `FindGameObjectsWithTag` CPU overhead.
+  4. **GC Allocations**: Maintained previous GC fixes (`YieldCache.cs` and `SpriteRenderer` caching) to prevent memory allocation spikes.
+
 ---
+
 
 
 

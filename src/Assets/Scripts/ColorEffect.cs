@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -31,6 +31,7 @@ public class ColorEffect : MonoBehaviour
         new Color[] {new Color(0.376f, 0.490f, 0.545f), new Color(0.925f, 0.937f, 0.945f)}, // 19
     };
     private static int colorIndex;
+    private Camera mainCamera;
 
     public static int ColorIndex
     {
@@ -53,8 +54,9 @@ public class ColorEffect : MonoBehaviour
 
     void Awake()
     {
+        mainCamera = Camera.main;
         colorIndex = PlayerPrefs.GetInt(MainController.Prefs_ColorIndex_Key, MainController.Prefs_ColorIndex_DefaultValue);
-        Camera.main.backgroundColor = ThemeColors[colorIndex][1];
+        mainCamera.backgroundColor = ThemeColors[colorIndex][1];
         ObstacleColor.BaseColor = ThemeColors[colorIndex][0];
     }
 
@@ -76,9 +78,9 @@ public class ColorEffect : MonoBehaviour
 
     void LateUpdate()
     {
-        if (!Camera.main.backgroundColor.Equals(ThemeColors[ColorIndex][1]))
+        if (!mainCamera.backgroundColor.Equals(ThemeColors[ColorIndex][1]))
         {
-            Camera.main.backgroundColor = Color.Lerp(Camera.main.backgroundColor, ThemeColors[ColorIndex][1], ChangeDuration);
+            mainCamera.backgroundColor = Color.Lerp(mainCamera.backgroundColor, ThemeColors[ColorIndex][1], ChangeDuration);
         }
     }
 

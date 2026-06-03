@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -41,12 +41,12 @@ public class CameraEffects : MonoBehaviour
     IEnumerator rot2()
     {
         float t = 0;
-        yield return new WaitForSeconds(Delay);
+        yield return YieldCache.WaitForSeconds(Delay);
         while (t < 2)
         {
             transform.rotation = Quaternion.Lerp(transform.rotation, Quaternion.Euler(0, 0, target), 0.05f);
-            t += Time.fixedDeltaTime;
-            yield return new WaitForSeconds(Time.fixedDeltaTime);
+            t += Time.deltaTime;
+            yield return null;
         }
     }
 
