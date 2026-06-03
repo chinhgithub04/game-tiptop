@@ -16,8 +16,10 @@ public class ObstacleGenerator : MonoBehaviour
     public Transform ObstaclesContainer;
     public GameObject Obstacle;
     public GameObject FireflyPrefab;
+    public GameObject ShieldPrefab;
 
     public static Queue<GameObject> Fireflies;
+    public static Queue<GameObject> Shields;
 
     private float time;
     private Vector3 startPos;
@@ -93,6 +95,23 @@ public class ObstacleGenerator : MonoBehaviour
             }
             Debug.Log("[TIPTOP DEBUG] FillPool: Instantiated " + Fireflies.Count + " fireflies.");
         }
+
+        Shields = new Queue<GameObject>();
+        if (ShieldPrefab == null)
+        {
+            ShieldPrefab = Resources.Load<GameObject>("ShieldPowerUp");
+            Debug.Log("[TIPTOP DEBUG] ShieldPrefab was null, loaded from Resources: " + (ShieldPrefab != null ? "SUCCESS" : "FAILED"));
+        }
+        if (ShieldPrefab != null)
+        {
+            for (int i = 0; i < 5; i++)
+            {
+                GameObject clone = Instantiate(ShieldPrefab, startPos, Quaternion.identity, ObstaclesContainer);
+                clone.SetActive(false);
+                Shields.Enqueue(clone);
+            }
+            Debug.Log("[TIPTOP DEBUG] FillPool: Instantiated " + Shields.Count + " shields.");
+        }
     }
 
     private GameObject GetObstacle()
@@ -131,6 +150,33 @@ public class ObstacleGenerator : MonoBehaviour
         }
     }
 
+    private void SpawnShield(float xPos)
+    {
+        Debug.Log("[TIPTOP DEBUG] SpawnShield called. Shields Queue null? " + (Shields == null) + " Count: " + (Shields != null ? Shields.Count.ToString() : "0"));
+        if (Shields != null && Shields.Count > 0)
+        {
+            GameObject shield = Shields.Dequeue();
+            
+            float margin = 0.5f;
+            float yMin = -5f + bottomHeight + margin;
+            float yMax = 5f - topHeight - margin;
+            
+            float yPos;
+            if (yMin < yMax)
+            {
+                yPos = Random.Range(yMin, yMax);
+            }
+            else
+            {
+                yPos = (yMin + yMax) / 2f;
+            }
+            
+            shield.transform.position = new Vector3(xPos, yPos, 0f);
+            shield.SetActive(true);
+            Debug.Log("[TIPTOP DEBUG] Spawned shield powerup at safe position: " + shield.transform.position);
+        }
+    }
+
     private void updateSpeed()
     {
         Mover.Speed = Speed;
@@ -162,7 +208,14 @@ public class ObstacleGenerator : MonoBehaviour
 
             if (Random.value < 0.4f)
             {
-                SpawnFirefly(top.transform.position.x);
+                if (Random.value < 0.15f)
+                {
+                    SpawnShield(top.transform.position.x);
+                }
+                else
+                {
+                    SpawnFirefly(top.transform.position.x);
+                }
             }
         }
     }

@@ -14,7 +14,26 @@ public class Boundary : MonoBehaviour
         else if (other.CompareTag("Collectible"))
         {
             other.gameObject.SetActive(false);
-            ObstacleGenerator.Fireflies.Enqueue(other.gameObject);
+            if (other.GetComponent<Collectible>() != null)
+            {
+                ObstacleGenerator.Fireflies.Enqueue(other.gameObject);
+            }
+            else if (other.GetComponent<ShieldPowerUp>() != null)
+            {
+                ObstacleGenerator.Shields.Enqueue(other.gameObject);
+            }
+            else
+            {
+                Destroy(other.gameObject);
+            }
+        }
+        else if (other.CompareTag("Player"))
+        {
+            GameController gc = GameObject.FindGameObjectWithTag("GameController").GetComponent<GameController>();
+            if (gc != null)
+            {
+                gc.GameOver();
+            }
         }
         else
         {

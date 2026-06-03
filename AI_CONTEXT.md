@@ -139,6 +139,16 @@ During analysis of the source code, several minor bugs and architectural anomali
   7. Added recycling support for collectibles exiting the `Boundary` in `Boundary.cs`.
   8. Created `Assets/Resources` and copied `Firefly.prefab` there. Modified `ObstacleGenerator.cs` to dynamically load the prefab from `Resources.Load<GameObject>("Firefly")` if the inspector reference is null. This bypasses Unity Editor serialization sync bugs.
   9. Fixed the firefly spawning position logic in `ObstacleGenerator.cs` to dynamically calculate safe boundaries (`yMin` and `yMax`) using obstacle heights (`bottomHeight` and `topHeight`), preventing fireflies from spawning inside walls.
+* **2026-06-03**: Implemented the **Shield Power-Up Gameplay Mechanic**:
+  1. Created `ShieldPowerUp.cs` script to handle shield collection and pool recycling.
+  2. Extended `PlayerController.cs` to handle shield state, bubble activation, and 1.5s invulnerability window with a visual blinking effect.
+  3. Updated `Boundary.cs` to dynamically route collectible items (`Collectible` vs `ShieldPowerUp`) back to their respective pools.
+  4. Updated `ObstacleGenerator.cs` to pre-instantiate a pool of 5 shields (using a `Resources.Load` fallback for editor stability) and spawn them occasionally (15% chance per collectible spawn) in the safe Y corridor.
+  5. Created `ShieldPowerUp.prefab` in `Assets/Resources` utilizing a blue-tinted circle sprite.
+  6. Configured the player in `Play.unity` with a child `ShieldVisual` object (using `Circle.png` tinted transparent blue) and linked it to the `PlayerController`.
+  7. Investigated and fixed the shield collision bug by refactoring `PlayerController.cs` to use Update-based delta-time timers instead of coroutines (preventing lifecycle/interruption issues). Added a 10s maximum shield duration with visual blinking warning in the last 3 seconds. Scaled `ShieldVisual` down to `3.3` to closely wrap the player. Added a programmatic overlap collision check when invulnerability ends to prevent the player from permanently getting stuck in/passing through walls.
+  8. Refactored the shield system to strictly preserve native physics. Changed Player and Obstacle colliders from triggers to non-triggers in `Play.unity` and `Obstacle.prefab`. Updated `PlayerController.cs` to handle both `OnTriggerEnter2D` and `OnCollisionEnter2D` using a unified `HandleObstacleCollision` check. This allows the physics engine to block the player from clipping through walls while the script only manages Game Over decisions.
+  9. Added visual blinking feedback during the player's temporary invulnerability window by caching the player's main bat `SpriteRenderer` component (from the `Circle` child) and toggling its `enabled` property inside the Update-based timer, restoring it to `true` when the window ends.
 ---
 
 
