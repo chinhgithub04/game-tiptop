@@ -18,8 +18,10 @@ public class GameController : MonoBehaviour
 
     private int score;
     private int bestScore;
-    private static float playingBackgroungMusicTime;
-    private AudioSource playingBackgroungMusic;
+    private AudioSource audioSource;
+    private AudioClip gameOverClip;
+    private AudioClip highScoreClip;
+    private bool hasPlayedHighScoreSoundThisSession = false;
 
     public int Score
     {
@@ -35,6 +37,16 @@ public class GameController : MonoBehaviour
                 score = 0;
             }
             PlayingScoreText.text = "Score: " + score;
+
+            // Check for new high score during this run
+            if (score > bestScore)
+            {
+                if (!hasPlayedHighScoreSoundThisSession)
+                {
+                    hasPlayedHighScoreSoundThisSession = true;
+                    PlaySoundEffect(highScoreClip);
+                }
+            }
         }
     }
 
@@ -59,8 +71,18 @@ public class GameController : MonoBehaviour
     {
         IsGameOver = false;
         IsGamePaused = false;
-        playingBackgroungMusic = GetComponent<AudioSource>();
-        playingBackgroungMusic.time = playingBackgroungMusicTime;
+        audioSource = GetComponent<AudioSource>();
+        if (audioSource == null)
+        {
+            audioSource = gameObject.AddComponent<AudioSource>();
+        }
+        audioSource.playOnAwake = false;
+        audioSource.loop = false;
+
+        gameOverClip = Resources.Load<AudioClip>("gameover");
+        highScoreClip = Resources.Load<AudioClip>("highscore");
+        hasPlayedHighScoreSoundThisSession = false;
+
         Score = 0;
         BestScore = PlayerPrefs.GetInt(MainController.Prefs_BestScore_Key, MainController.Prefs_BestScore_DefaultValue);
         PlayingUI.SetActive(true);
@@ -114,9 +136,10 @@ public class GameController : MonoBehaviour
         GameOverScoreText.text = "SCORE\n" + score;
         GameOverBestScoreText.text = "BEST SCORE\n" + bestScore;
         GameOverUI.SetActive(true);
-        playingBackgroungMusic.Pause();
-        playingBackgroungMusicTime = playingBackgroungMusic.time;
         PlayerPrefs.Save();
+
+        // Play Game Over sound effect
+        PlaySoundEffect(gameOverClip);
     }
 
     public void Restart()
@@ -137,18 +160,24 @@ public class GameController : MonoBehaviour
         {
             IsGamePaused = true;
             Time.timeScale = 0;
-            playingBackgroungMusic.Pause();
             PauseMenuUI.SetActive(true);
         }
         else
         {
             IsGamePaused = false;
             PauseMenuUI.SetActive(false);
-            if (PlayerPrefs.GetInt("sounds", 1) == 1)
-            {
-                playingBackgroungMusic.UnPause();
-            }
             Time.timeScale = 1;
+        }
+    }
+
+    private void PlaySoundEffect(AudioClip clip)
+    {
+        if (PlayerPrefs.GetInt(MainController.Prefs_Sounds_Key, MainController.Prefs_Sounds_DefaultValue) == 1)
+        {
+            if (audioSource != null && clip != null)
+            {
+                audioSource.PlayOneShot(clip);
+            }
         }
     }
 }

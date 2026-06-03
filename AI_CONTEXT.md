@@ -149,6 +149,15 @@ During analysis of the source code, several minor bugs and architectural anomali
   7. Investigated and fixed the shield collision bug by refactoring `PlayerController.cs` to use Update-based delta-time timers instead of coroutines (preventing lifecycle/interruption issues). Added a 10s maximum shield duration with visual blinking warning in the last 3 seconds. Scaled `ShieldVisual` down to `3.3` to closely wrap the player. Added a programmatic overlap collision check when invulnerability ends to prevent the player from permanently getting stuck in/passing through walls.
   8. Refactored the shield system to strictly preserve native physics. Changed Player and Obstacle colliders from triggers to non-triggers in `Play.unity` and `Obstacle.prefab`. Updated `PlayerController.cs` to handle both `OnTriggerEnter2D` and `OnCollisionEnter2D` using a unified `HandleObstacleCollision` check. This allows the physics engine to block the player from clipping through walls while the script only manages Game Over decisions.
   9. Added visual blinking feedback during the player's temporary invulnerability window by caching the player's main bat `SpriteRenderer` component (from the `Circle` child) and toggling its `enabled` property inside the Update-based timer, restoring it to `true` when the window ends.
+* **2026-06-03**: Updated the **Audio System**:
+  1. Copied `gameover.wav`, `highscore.wav`, and `swoosh-sound-effects.wav` from `Assets/Audio` to `Assets/Resources` to support dynamic loading.
+  2. Deleted `Nemikhastam-Ringtone.wav` and its meta file.
+  3. Modified `Play.unity` to remove the background music clip and disable `Loop` and `PlayOnAwake` on the Controller's `AudioSource`.
+  4. Modified `PlayerController.cs` to dynamically add/cache an `AudioSource`, load `swoosh-sound-effects.wav` from resources, and play it on `Flap()` with a 0.1s overlap limiter.
+  5. Modified `GameController.cs` to load `gameover.wav` and `highscore.wav` from resources, play the high score sound exactly once per session when the score surpasses the saved best score, and play the game over sound once upon losing. Cleaned up all old background music variables and code.
+  6. Copied `coin.wav` and `shield.wav` from `Assets/Audio` to `Assets/Resources` to support dynamic loading.
+  7. Modified `PlayerController.cs` to load `coin` and `shield` audio clips from Resources, and added a unified `PlaySoundEffect` helper method to play them through the player's runtime-attached `AudioSource`.
+  8. Modified `Collectible.cs` to call `player.PlayCoinSound()` upon pickup, ensuring the sound plays fully even after the coin GameObject is deactivated and returned to the pool.
 ---
 
 

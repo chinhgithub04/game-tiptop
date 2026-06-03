@@ -10,6 +10,11 @@ public class PlayerController : MonoBehaviour
     private Rigidbody2D rb;
     private GameController gc;
     private SpriteRenderer playerSpriteRenderer;
+    private AudioSource audioSource;
+    private AudioClip flapSound;
+    private AudioClip coinSound;
+    private AudioClip shieldSound;
+    private float lastFlapSoundTime = 0f;
 
     private bool hasShield = false;
     private float invulnerabilityTimer = 0f;
@@ -36,6 +41,20 @@ public class PlayerController : MonoBehaviour
         {
             playerSpriteRenderer = GetComponentInChildren<SpriteRenderer>();
         }
+
+        // Initialize AudioSource dynamically
+        audioSource = GetComponent<AudioSource>();
+        if (audioSource == null)
+        {
+            audioSource = gameObject.AddComponent<AudioSource>();
+        }
+        audioSource.playOnAwake = false;
+        audioSource.loop = false;
+
+        // Load sounds from Resources
+        flapSound = Resources.Load<AudioClip>("swoosh-sound-effects");
+        coinSound = Resources.Load<AudioClip>("coin");
+        shieldSound = Resources.Load<AudioClip>("shield");
     }
 
     void Update()
@@ -123,6 +142,13 @@ public class PlayerController : MonoBehaviour
     {
         if (GameController.IsGameOver) return;
         rb.AddForce(Vector2.up * Force);
+
+        // Prevent excessive overlapping if player taps extremely fast (e.g. less than 0.1s gap)
+        if (Time.time - lastFlapSoundTime >= 0.1f)
+        {
+            PlaySoundEffect(flapSound);
+            lastFlapSoundTime = Time.time;
+        }
     }
 
     public void ActivateShield()
@@ -133,6 +159,7 @@ public class PlayerController : MonoBehaviour
             ShieldVisual.SetActive(true);
         }
         Debug.Log("[TIPTOP DEBUG] Shield activated.");
+        PlaySoundEffect(shieldSound);
     }
 
     public void DeactivateShield()
@@ -141,6 +168,22 @@ public class PlayerController : MonoBehaviour
         if (ShieldVisual != null)
         {
             ShieldVisual.SetActive(false);
+        }
+    }
+
+    public void PlayCoinSound()
+    {
+        PlaySoundEffect(coinSound);
+    }
+
+    private void PlaySoundEffect(AudioClip clip)
+    {
+        if (PlayerPrefs.GetInt(MainController.Prefs_Sounds_Key, MainController.Prefs_Sounds_DefaultValue) == 1)
+        {
+            if (audioSource != null && clip != null)
+            {
+                audioSource.PlayOneShot(clip);
+            }
         }
     }
 
